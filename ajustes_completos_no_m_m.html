@@ -1,0 +1,1706 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>mômô — Seu diário de tratamento</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Animação suave para toast e modais */
+    @keyframes popIn {
+      from { opacity: 0; transform: translateY(8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-pop-in {
+      animation: popIn 0.2s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="bg-gradient-to-b from-pink-50/90 via-rose-50/40 to-white text-slate-800 font-sans antialiased min-h-screen selection:bg-pink-200 selection:text-pink-900">
+
+  <!-- Toast de feedback visual -->
+  <div id="momo-toast" class="fixed bottom-5 right-5 z-50 hidden max-w-sm rounded-2xl bg-slate-900 text-white px-4 py-3 text-sm font-medium shadow-xl border border-white/10 animate-pop-in">
+    <div class="flex items-center gap-2.5">
+      <span class="inline-block w-2 h-2 rounded-full bg-pink-400"></span>
+      <span id="momo-toast-text">Pronto!</span>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TELA DE AUTENTICAÇÃO (ENTRAR / CRIAR CONTA)                          -->
+  <!-- ===================================================================== -->
+  <main id="auth-screen" class="min-h-screen flex flex-col items-center justify-center px-4 py-10">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-xl shadow-pink-100/80 border border-pink-100 p-6 sm:p-8 animate-pop-in">
+
+      <!-- Cabeçalho com ícone do mômô e subtítulo -->
+      <div class="flex flex-col items-center text-center mb-6">
+        <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-pink-500 to-rose-600 text-white flex items-center justify-center shadow-lg shadow-pink-500/30 mb-3">
+          <i data-lucide="heart" class="w-8 h-8 fill-white"></i>
+        </div>
+        <h1 class="text-3xl font-black tracking-tight text-slate-900">mômô</h1>
+        <p class="text-sm font-medium text-pink-600 mt-1">Seu diário de tratamento</p>
+      </div>
+
+      <!-- Abas Entrar / Criar conta -->
+      <div class="grid grid-cols-2 gap-1.5 bg-pink-50 p-1.5 rounded-2xl border border-pink-100 mb-6">
+        <button id="tab-login" type="button" onclick="switchAuthTab('login')"
+          class="py-2.5 px-3 rounded-xl text-sm font-bold bg-pink-600 text-white shadow-sm transition">
+          Entrar
+        </button>
+        <button id="tab-register" type="button" onclick="switchAuthTab('register')"
+          class="py-2.5 px-3 rounded-xl text-sm font-bold text-slate-600 hover:text-pink-700 transition">
+          Criar conta
+        </button>
+      </div>
+
+      <!-- Mensagem de erro ou aviso da autenticação -->
+      <div id="auth-feedback" class="hidden mb-4 rounded-2xl px-4 py-3 text-xs sm:text-sm font-medium border"></div>
+
+      <!-- Formulário de Login -->
+      <form id="login-form" onsubmit="handleLogin(event)" class="space-y-4">
+        <div>
+          <label for="login-identifier" class="block text-xs font-semibold text-slate-500 mb-1.5">
+            E-mail ou usuário
+          </label>
+          <input id="login-identifier" type="text" required placeholder="seu@email.com ou @usuario"
+            class="w-full rounded-2xl border border-pink-100 bg-pink-50/40 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:border-pink-400 focus:outline-none focus:ring-4 focus:ring-pink-500/10 transition" />
+        </div>
+
+        <div>
+          <label for="login-password" class="block text-xs font-semibold text-slate-500 mb-1.5">
+            Senha
+          </label>
+          <input id="login-password" type="password" required placeholder="Sua senha"
+            class="w-full rounded-2xl border border-pink-100 bg-pink-50/40 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:border-pink-400 focus:outline-none focus:ring-4 focus:ring-pink-500/10 transition" />
+        </div>
+
+        <button type="submit"
+          class="w-full rounded-2xl bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white font-bold py-3.5 px-5 text-sm shadow-lg shadow-pink-500/25 active:scale-[0.99] transition">
+          Entrar no diário
+        </button>
+      </form>
+
+      <!-- Formulário de Cadastro -->
+      <form id="register-form" onsubmit="handleRegister(event)" class="hidden space-y-4">
+        <div>
+          <label for="reg-name" class="block text-xs font-semibold text-slate-500 mb-1.5">
+            Como você quer ser chamado(a) *
+          </label>
+          <input id="reg-name" type="text" required placeholder="Ex: Mariana Afonso"
+            class="w-full rounded-2xl border border-pink-100 bg-pink-50/40 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:border-pink-400 focus:outline-none focus:ring-4 focus:ring-pink-500/10 transition" />
+        </div>
+
+        <div>
+          <label for="reg-handle" class="block text-xs font-semibold text-slate-500 mb-1.5">
+            E-mail ou usuário *
+          </label>
+          <input id="reg-handle" type="text" required placeholder="Ex: mariana ou mariana@email.com"
+            class="w-full rounded-2xl border border-pink-100 bg-pink-50/40 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:border-pink-400 focus:outline-none focus:ring-4 focus:ring-pink-500/10 transition" />
+        </div>
+
+        <div>
+          <label for="reg-password" class="block text-xs font-semibold text-slate-500 mb-1.5">
+            Senha *
+          </label>
+          <input id="reg-password" type="password" required minlength="4" placeholder="Mínimo 4 caracteres"
+            class="w-full rounded-2xl border border-pink-100 bg-pink-50/40 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:border-pink-400 focus:outline-none focus:ring-4 focus:ring-pink-500/10 transition" />
+        </div>
+
+        <!-- Sexo e Altura para cálculo do IMC -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="reg-sex" class="block text-xs font-semibold text-slate-500 mb-1.5">
+              Sexo *
+            </label>
+            <select id="reg-sex" required
+              class="w-full rounded-2xl border border-pink-100 bg-pink-50/40 px-3.5 py-3 text-sm text-slate-800 focus:bg-white focus:border-pink-400 focus:outline-none focus:ring-4 focus:ring-pink-500/10 transition">
+              <option value="">Selecione</option>
+              <option value="Mulher">Mulher</option>
+              <option value="Homem">Homem</option>
+            </select>
+          </div>
+          <div>
+            <label for="reg-height" class="block text-xs font-semibold text-slate-500 mb-1.5">
+              Altura (cm) *
+            </label>
+            <input id="reg-height" type="number" step="0.5" min="100" max="240" required placeholder="Ex: 165"
+              class="w-full rounded-2xl border border-pink-100 bg-pink-50/40 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:border-pink-400 focus:outline-none focus:ring-4 focus:ring-pink-500/10 transition" />
+          </div>
+        </div>
+
+        <!-- Seletor Começando hoje / Já comecei -->
+        <div class="pt-1">
+          <p class="text-xs font-semibold text-slate-500 mb-2">
+            Sobre o seu tratamento
+          </p>
+          <input id="reg-journey" type="hidden" value="starting_today" />
+          <div class="grid grid-cols-2 gap-2.5">
+            <button id="btn-journey-today" type="button" onclick="selectRegJourney('starting_today')"
+              class="py-2.5 px-4 rounded-full text-sm font-bold bg-pink-600 text-white shadow-md shadow-pink-500/20 transition">
+              Começando hoje
+            </button>
+            <button id="btn-journey-started" type="button" onclick="selectRegJourney('already_started')"
+              class="py-2.5 px-4 rounded-full text-sm font-bold bg-pink-50 text-slate-700 border border-pink-100 hover:bg-pink-100/70 transition">
+              Já comecei
+            </button>
+          </div>
+        </div>
+
+        <!-- Campos quando está COMEÇANDO HOJE -->
+        <div id="reg-starting-today-fields" class="space-y-3 pt-1">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="reg-current-weight-today" class="block text-xs font-bold text-slate-600 mb-1">
+                Peso atual (kg) <span class="text-rose-500">*</span>
+              </label>
+              <input id="reg-current-weight-today" type="number" step="0.1" min="20" max="400" required placeholder="Ex: 82.5"
+                class="w-full rounded-2xl border border-pink-100 bg-pink-50/40 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:border-pink-400 focus:outline-none focus:ring-4 focus:ring-pink-500/10 transition" />
+            </div>
+            <div>
+              <label for="reg-goal-weight-today" class="block text-xs font-bold text-slate-600 mb-1">
+                Meta (kg) <span class="text-rose-500">*</span>
+              </label>
+              <input id="reg-goal-weight-today" type="number" step="0.1" min="20" max="400" required placeholder="Ex: 65.0"
+                class="w-full rounded-2xl border border-pink-100 bg-pink-50/40 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:border-pink-400 focus:outline-none focus:ring-4 focus:ring-pink-500/10 transition" />
+            </div>
+          </div>
+
+          <div class="rounded-2xl bg-pink-50/90 border border-pink-100 px-3.5 py-2.5 text-xs text-pink-800 font-medium leading-relaxed">
+            💡 Caso não se lembre do peso exato, não tem problema: coloque uma média aproximada!
+          </div>
+        </div>
+
+        <!-- Campos quando JÁ COMECEI -->
+        <div id="reg-already-started-fields" class="hidden space-y-3 pt-1">
+          <div>
+            <label for="reg-start-date" class="block text-xs font-bold text-slate-600 mb-1">
+              Quando você começou? <span class="text-rose-500">*</span>
+            </label>
+            <input id="reg-start-date" type="date"
+              class="w-full rounded-2xl border border-pink-100 bg-pink-50/40 px-4 py-3 text-sm text-slate-800 focus:bg-white focus:border-pink-400 focus:outline-none focus:ring-4 focus:ring-pink-500/10 transition" />
+          </div>
+
+          <div>
+            <label for="reg-current-weight-started" class="block text-xs font-bold text-slate-600 mb-1">
+              Peso atual (kg) <span class="text-rose-500">*</span>
+            </label>
+            <input id="reg-current-weight-started" type="number" step="0.1" min="20" max="400" placeholder="Ex: 76.5"
+              class="w-full rounded-2xl border border-pink-100 bg-pink-50/40 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:border-pink-400 focus:outline-none focus:ring-4 focus:ring-pink-500/10 transition" />
+          </div>
+
+          <div class="rounded-2xl bg-pink-50/90 border border-pink-100 px-3.5 py-2.5 text-xs text-pink-800 font-medium leading-relaxed">
+            💡 Caso não se lembre do peso ou da data exata, não tem problema: coloque uma média aproximada!
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="reg-initial-weight-started" class="block text-xs font-bold text-slate-600 mb-1">
+                Peso inicial (kg) <span class="text-rose-500">*</span>
+              </label>
+              <input id="reg-initial-weight-started" type="number" step="0.1" min="20" max="400" placeholder="Ex: 85.6"
+                class="w-full rounded-2xl border border-pink-100 bg-pink-50/40 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:border-pink-400 focus:outline-none focus:ring-4 focus:ring-pink-500/10 transition" />
+            </div>
+            <div>
+              <label for="reg-goal-weight-started" class="block text-xs font-bold text-slate-600 mb-1">
+                Meta (opcional)
+              </label>
+              <input id="reg-goal-weight-started" type="number" step="0.1" min="20" max="400" placeholder="Ex: 63.0"
+                class="w-full rounded-2xl border border-pink-100 bg-pink-50/40 px-4 py-3 text-sm text-slate-800 placeholder-slate-400 focus:bg-white focus:border-pink-400 focus:outline-none focus:ring-4 focus:ring-pink-500/10 transition" />
+            </div>
+          </div>
+        </div>
+
+        <button type="submit"
+          class="w-full rounded-2xl bg-gradient-to-r from-pink-600 to-rose-600 hover:from-pink-500 hover:to-rose-500 text-white font-bold py-3.5 px-5 text-sm shadow-lg shadow-pink-500/25 active:scale-[0.99] transition">
+          Criar conta e começar
+        </button>
+      </form>
+
+      <footer class="mt-6 pt-4 border-t border-pink-100 text-center text-[11px] text-slate-400 leading-relaxed">
+        © 2026 mômô • Desenvolvido por Mariana Afonso • Todos os direitos reservados
+      </footer>
+    </div>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- TELA PRINCIPAL DO APLICATIVO                                          -->
+  <!-- ===================================================================== -->
+  <div id="app-screen" class="hidden min-h-screen flex flex-col">
+
+    <!-- Topo / Barra de navegação -->
+    <header class="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-pink-100">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-pink-500 to-rose-600 text-white flex items-center justify-center shadow-md shadow-pink-500/25">
+            <i data-lucide="heart" class="w-5 h-5 fill-white"></i>
+          </div>
+          <div>
+            <span class="text-xl font-black tracking-tight text-slate-900 leading-none block">mômô</span>
+            <span class="text-[11px] font-medium text-pink-600">Seu diário de tratamento</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2 flex-wrap">
+          <button type="button" onclick="openModal('admin-modal')"
+            class="inline-flex items-center gap-1.5 rounded-full border border-pink-200 bg-pink-50/70 hover:bg-pink-100 text-pink-700 px-3.5 py-2 text-xs font-bold transition">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            <span>Admin</span>
+          </button>
+          <button type="button" onclick="openModal('help-modal')"
+            class="inline-flex items-center gap-1.5 rounded-full border border-pink-200 bg-pink-50/70 hover:bg-pink-100 text-pink-700 px-3.5 py-2 text-xs font-bold transition">
+            <i data-lucide="life-buoy" class="w-3.5 h-3.5"></i>
+            <span>Preciso de ajuda</span>
+          </button>
+          <button type="button" onclick="openProfileModal()"
+            class="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 px-3.5 py-2 text-xs font-bold transition">
+            <i data-lucide="user" class="w-3.5 h-3.5 text-pink-600"></i>
+            <span id="header-user-name">Perfil</span>
+          </button>
+          <button type="button" onclick="logout()" title="Sair"
+            class="inline-flex items-center justify-center rounded-full border border-slate-200 bg-white hover:bg-rose-50 hover:border-rose-200 hover:text-rose-600 text-slate-500 p-2 transition">
+            <i data-lucide="log-out" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-6xl w-full mx-auto px-4 sm:px-6 pt-6 pb-10 space-y-6 flex-1">
+
+      <!-- Banner de Boas-Vindas + Lembrete da Dose com Lápis -->
+      <section class="rounded-3xl bg-gradient-to-r from-pink-600 via-pink-500 to-rose-500 text-white p-6 sm:p-8 shadow-xl shadow-pink-500/20">
+        <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
+          <div class="space-y-2.5 max-w-2xl">
+            <p class="text-[11px] font-extrabold uppercase tracking-widest text-pink-100">
+              ACOMPANHAMENTO
+            </p>
+            <h2 id="greeting-title" class="text-2xl sm:text-3xl font-black tracking-tight flex items-center gap-2 flex-wrap">
+              Olá! 🌸
+            </h2>
+            <p class="text-sm text-pink-50/95">
+              Registre suas doses e pesagens quando lembrar, no seu ritmo.
+            </p>
+
+            <!-- Lembrete da dose logo abaixo do Olá com botão de lápis para configurar -->
+            <div class="pt-1">
+              <div class="inline-flex items-center gap-2.5 flex-wrap rounded-2xl bg-white/15 backdrop-blur-sm border border-white/25 px-3.5 py-2 text-xs sm:text-sm font-semibold">
+                <i data-lucide="bell-ring" class="w-4 h-4 text-pink-100 shrink-0"></i>
+                <span id="dose-reminder-status-text">Lembrete da dose: Desativado</span>
+                <button type="button" onclick="openReminderModal()" title="Configurar lembrete da dose"
+                  class="inline-flex items-center justify-center w-7 h-7 rounded-xl bg-white/20 hover:bg-white/30 text-white transition">
+                  <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-3 flex-wrap shrink-0">
+            <button type="button" onclick="openDoseModal()"
+              class="inline-flex items-center gap-2 rounded-2xl bg-white text-pink-600 hover:bg-pink-50 font-bold px-5 py-3 text-sm shadow-md transition">
+              <i data-lucide="syringe" class="w-4 h-4"></i>
+              <span>Registrar dose</span>
+            </button>
+            <button type="button" onclick="openWeightModal()"
+              class="inline-flex items-center gap-2 rounded-2xl bg-pink-700/60 hover:bg-pink-700/80 text-white border border-white/25 font-bold px-5 py-3 text-sm transition">
+              <i data-lucide="scale" class="w-4 h-4"></i>
+              <span>Registrar peso</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Card Escuro: Progresso até a Meta, Peso Perdido e Métricas Principais -->
+      <section class="rounded-3xl bg-[#24131c] text-white p-6 sm:p-7 shadow-lg border border-pink-900/30">
+        <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 mb-4">
+          <div>
+            <p id="goal-progress-date" class="text-xs font-semibold text-pink-200/80">
+              Peso atual
+            </p>
+            <div class="flex items-baseline gap-2 mt-1">
+              <span id="goal-progress-current-weight" class="text-3xl sm:text-4xl font-black text-pink-300">--</span>
+              <span class="text-sm font-bold text-pink-100/80">kg</span>
+            </div>
+          </div>
+          <span id="goal-progress-percent-badge" class="text-sm font-extrabold text-pink-300">
+            0% do caminho até a meta
+          </span>
+        </div>
+
+        <!-- Barra de porcentagem -->
+        <div class="w-full h-3.5 rounded-full bg-white/10 overflow-hidden mb-2.5">
+          <div id="goal-progress-bar" class="h-full rounded-full bg-gradient-to-r from-pink-500 to-rose-400 transition-all duration-500" style="width: 0%"></div>
+        </div>
+        <p id="goal-progress-caption" class="text-xs font-medium text-pink-100/85 mb-5">
+          0% do caminho até a meta
+        </p>
+
+        <!-- Sub-cards: Peso inicial, Meta, Falta para a meta, Peso perdido -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 mb-4">
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-4">
+            <div id="summary-initial-weight" class="text-lg sm:text-xl font-black text-white">--</div>
+            <div class="text-xs text-pink-100/75 mt-0.5">Peso inicial</div>
+          </div>
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-4">
+            <div id="summary-goal-weight" class="text-lg sm:text-xl font-black text-white">--</div>
+            <div class="text-xs text-pink-100/75 mt-0.5">Meta</div>
+          </div>
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-4">
+            <div id="summary-remaining-weight" class="text-lg sm:text-xl font-black text-white">--</div>
+            <div class="text-xs text-pink-100/75 mt-0.5">Falta para a meta</div>
+          </div>
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-4">
+            <div id="summary-lost-weight" class="text-lg sm:text-xl font-black text-emerald-300">--</div>
+            <div class="text-xs text-pink-100/75 mt-0.5">Peso perdido</div>
+          </div>
+        </div>
+
+        <!-- Informações de Peso Atual, IMC Atual, Doses Aplicadas e Meta de Peso dentro do card escuro -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 pt-1">
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-4">
+            <div class="flex items-center justify-between text-xs font-bold text-pink-200/80 mb-1.5">
+              <span>Peso Atual</span>
+              <i data-lucide="scale" class="w-4 h-4 text-pink-300"></i>
+            </div>
+            <div id="kpi-current-weight" class="text-xl font-black text-white">-- kg</div>
+            <p id="kpi-weight-variation" class="text-xs font-medium text-pink-100/75 mt-1">Sem variação ainda</p>
+          </div>
+
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-4">
+            <div class="flex items-center justify-between text-xs font-bold text-pink-200/80 mb-1.5">
+              <span>IMC Atual</span>
+              <i data-lucide="activity" class="w-4 h-4 text-rose-300"></i>
+            </div>
+            <div id="kpi-bmi" class="text-xl font-black text-white">--</div>
+            <p id="kpi-bmi-label" class="text-xs font-medium text-pink-100/75 mt-1">Informe sua altura no perfil</p>
+          </div>
+
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-4">
+            <div class="flex items-center justify-between text-xs font-bold text-pink-200/80 mb-1.5">
+              <span>Doses Aplicadas</span>
+              <i data-lucide="syringe" class="w-4 h-4 text-emerald-300"></i>
+            </div>
+            <div id="kpi-doses-count" class="text-xl font-black text-white">0</div>
+            <p id="kpi-last-dose" class="text-xs font-medium text-pink-100/75 mt-1">Nenhuma dose registrada</p>
+          </div>
+
+          <div class="rounded-2xl bg-white/5 border border-white/10 p-4">
+            <div class="flex items-center justify-between text-xs font-bold text-pink-200/80 mb-1.5">
+              <span>Meta de Peso</span>
+              <i data-lucide="target" class="w-4 h-4 text-amber-300"></i>
+            </div>
+            <div id="kpi-goal-weight" class="text-xl font-black text-white">--</div>
+            <p id="kpi-goal-remaining" class="text-xs font-medium text-pink-100/75 mt-1">Defina sua meta</p>
+          </div>
+        </div>
+      </section>
+
+      <!-- Gráfico de Evolução de Peso -->
+      <section class="bg-white rounded-3xl p-6 border border-pink-100 shadow-sm">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900">Evolução de Peso</h3>
+            <p class="text-xs text-slate-500">Combina pesagens avulsas, peso inicial e pesos informados na dose.</p>
+          </div>
+        </div>
+        <div class="w-full overflow-x-auto">
+          <svg id="weight-chart" viewBox="0 0 760 240" class="w-full min-w-[460px] h-56 select-none"></svg>
+        </div>
+      </section>
+
+      <!-- Comparativo de Pesagens (kg e %) -->
+      <section class="bg-white rounded-3xl p-6 border border-pink-100 shadow-sm">
+        <h3 class="text-lg font-extrabold text-slate-900 mb-4">Comparativo de Pesagens (kg e %)</h3>
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-pink-100 text-xs font-bold text-slate-500">
+                <th class="py-2.5 pr-4">Data</th>
+                <th class="py-2.5 px-4">Origem</th>
+                <th class="py-2.5 px-4">Peso</th>
+                <th class="py-2.5 px-4">Variação</th>
+                <th class="py-2.5 pl-2 text-right">Ação</th>
+              </tr>
+            </thead>
+            <tbody id="weight-table-body" class="divide-y divide-pink-50 text-sm">
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Histórico de Doses -->
+      <section class="bg-white rounded-3xl p-6 border border-pink-100 shadow-sm">
+        <div class="flex items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-lg font-extrabold text-slate-900">Histórico de Doses</h3>
+            <p class="text-xs text-slate-500">Marca do medicamento, dosagem, local e observações.</p>
+          </div>
+          <button type="button" onclick="openDoseModal()"
+            class="inline-flex items-center gap-1.5 rounded-xl bg-pink-50 hover:bg-pink-100 text-pink-700 px-3.5 py-2 text-xs font-bold transition">
+            <i data-lucide="plus" class="w-3.5 h-3.5"></i>
+            <span>Nova dose</span>
+          </button>
+        </div>
+        <div id="doses-history-list" class="space-y-3"></div>
+      </section>
+
+    </main>
+
+    <!-- Rodapé da tela principal -->
+    <footer class="border-t border-pink-100 bg-white/80 py-5 px-4 text-center text-xs text-slate-400">
+      © 2026 mômô • Desenvolvido por Mariana Afonso • Todos os direitos reservados
+    </footer>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: CONFIGURAR LEMBRETE DA DOSE                                    -->
+  <!-- ===================================================================== -->
+  <div id="reminder-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-pink-100 animate-pop-in">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <span class="w-9 h-9 rounded-2xl bg-pink-50 text-pink-600 flex items-center justify-center">
+            <i data-lucide="bell-ring" class="w-4 h-4"></i>
+          </span>
+          <h3 class="text-lg font-extrabold text-slate-900">Lembrete da dose</h3>
+        </div>
+        <button type="button" onclick="closeModal('reminder-modal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="saveReminderSettings(event)" class="space-y-4">
+        <label class="flex items-center justify-between rounded-2xl bg-pink-50/70 border border-pink-100 p-3.5 cursor-pointer">
+          <div>
+            <span class="block text-sm font-bold text-slate-800">Ativar lembrete semanal</span>
+            <span class="block text-xs text-slate-500">Avisa quando sua dose estiver próxima ou atrasada</span>
+          </div>
+          <input id="reminder-enabled" type="checkbox" class="w-5 h-5 accent-pink-600 rounded" />
+        </label>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="reminder-weekday" class="block text-xs font-bold text-slate-600 mb-1">Dia da semana</label>
+            <select id="reminder-weekday"
+              class="w-full rounded-2xl border border-pink-100 bg-pink-50/40 px-3.5 py-2.5 text-sm text-slate-800 focus:bg-white focus:border-pink-400 focus:outline-none">
+              <option value="0">Domingo</option>
+              <option value="1">Segunda-feira</option>
+              <option value="2">Terça-feira</option>
+              <option value="3">Quarta-feira</option>
+              <option value="4">Quinta-feira</option>
+              <option value="5">Sexta-feira</option>
+              <option value="6">Sábado</option>
+            </select>
+          </div>
+          <div>
+            <label for="reminder-time" class="block text-xs font-bold text-slate-600 mb-1">Horário</label>
+            <input id="reminder-time" type="time" required
+              class="w-full rounded-2xl border border-pink-100 bg-pink-50/40 px-3.5 py-2.5 text-sm text-slate-800 focus:bg-white focus:border-pink-400 focus:outline-none" />
+          </div>
+        </div>
+
+        <button type="button" onclick="requestBrowserNotifications()"
+          class="w-full rounded-2xl border border-pink-200 bg-pink-50 hover:bg-pink-100 text-pink-700 font-bold py-2.5 px-4 text-xs transition">
+          Permitir notificações no navegador
+        </button>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('reminder-modal')" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">
+            Cancelar
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-500 text-white shadow-md shadow-pink-500/20">
+            Salvar lembrete
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: REGISTRAR DOSE                                                 -->
+  <!-- ===================================================================== -->
+  <div id="dose-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-pink-100 animate-pop-in max-h-[90vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-extrabold text-slate-900">Registrar dose</h3>
+        <button type="button" onclick="closeModal('dose-modal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleAddDose(event)" class="space-y-3.5">
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="dose-date" class="block text-xs font-bold text-slate-600 mb-1">Data *</label>
+            <input id="dose-date" type="date" required
+              class="w-full rounded-2xl border border-pink-100 bg-pink-50/40 px-3.5 py-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="dose-brand" class="block text-xs font-bold text-slate-600 mb-1">Marca do medicamento *</label>
+            <input id="dose-brand" type="text" required placeholder="Ex: Mounjaro, Ozempic..."
+              class="w-full rounded-2xl border border-pink-100 bg-pink-50/40 px-3.5 py-2.5 text-sm" />
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="dose-amount" class="block text-xs font-bold text-slate-600 mb-1">Dosagem *</label>
+            <input id="dose-amount" type="text" required placeholder="Ex: 2,5 mg ou 0,5 mg"
+              class="w-full rounded-2xl border border-pink-100 bg-pink-50/40 px-3.5 py-2.5 text-sm" />
+          </div>
+          <div>
+            <label for="dose-weight" class="block text-xs font-bold text-slate-600 mb-1">Peso no dia (kg)</label>
+            <input id="dose-weight" type="number" step="0.1" min="20" max="400" placeholder="Opcional"
+              class="w-full rounded-2xl border border-pink-100 bg-pink-50/40 px-3.5 py-2.5 text-sm" />
+          </div>
+        </div>
+
+        <div>
+          <label for="dose-site" class="block text-xs font-bold text-slate-600 mb-1">Local da aplicação</label>
+          <select id="dose-site"
+            class="w-full rounded-2xl border border-pink-100 bg-pink-50/40 px-3.5 py-2.5 text-sm">
+            <option value="Abdômen">Abdômen</option>
+            <option value="Coxa">Coxa</option>
+            <option value="Braço">Braço</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="dose-symptoms" class="block text-xs font-bold text-slate-600 mb-1">Sintomas / Observações</label>
+          <textarea id="dose-symptoms" rows="2" placeholder="Como você se sentiu após a aplicação?"
+            class="w-full rounded-2xl border border-pink-100 bg-pink-50/40 px-3.5 py-2.5 text-sm"></textarea>
+        </div>
+
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('dose-modal')" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">
+            Cancelar
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-500 text-white shadow-md shadow-pink-500/20">
+            Salvar dose
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: REGISTRAR PESO                                                 -->
+  <!-- ===================================================================== -->
+  <div id="weight-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-pink-100 animate-pop-in">
+      <div class="flex items-center justify-between mb-4">
+        <h3 class="text-lg font-extrabold text-slate-900">Registrar peso</h3>
+        <button type="button" onclick="closeModal('weight-modal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="handleAddWeight(event)" class="space-y-4">
+        <div>
+          <label for="weight-date" class="block text-xs font-bold text-slate-600 mb-1">Data da pesagem *</label>
+          <input id="weight-date" type="date" required
+            class="w-full rounded-2xl border border-pink-100 bg-pink-50/40 px-3.5 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label for="weight-value" class="block text-xs font-bold text-slate-600 mb-1">Peso (kg) *</label>
+          <input id="weight-value" type="number" step="0.1" min="20" max="400" required placeholder="Ex: 75.4"
+            class="w-full rounded-2xl border border-pink-100 bg-pink-50/40 px-3.5 py-2.5 text-sm" />
+        </div>
+        <div>
+          <label for="weight-note" class="block text-xs font-bold text-slate-600 mb-1">Observação (opcional)</label>
+          <input id="weight-note" type="text" placeholder="Ex: após o café, retenção..."
+            class="w-full rounded-2xl border border-pink-100 bg-pink-50/40 px-3.5 py-2.5 text-sm" />
+        </div>
+        <div class="flex items-center justify-end gap-2 pt-2">
+          <button type="button" onclick="closeModal('profile-modal')" class="px-4 py-2.5 rounded-xl text-xs font-bold text-slate-600 hover:bg-slate-100">
+            Cancelar
+          </button>
+          <button type="submit" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-500 text-white shadow-md shadow-pink-500/20">
+            Salvar perfil
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: PRECISO DE AJUDA                                               -->
+  <!-- ===================================================================== -->
+  <div id="help-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-pink-100 animate-pop-in space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-slate-900">Preciso de ajuda</h3>
+        <button type="button" onclick="closeModal('help-modal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="space-y-3 text-xs sm:text-sm text-slate-600 leading-relaxed">
+        <div class="rounded-2xl bg-pink-50/70 border border-pink-100 p-3.5">
+          <p class="font-bold text-slate-800 mb-1">Lembrete semanal automático</p>
+          <p>O lembrete calcula o ciclo de 7 dias a partir da sua última dose registrada, mostrando quantos dias faltam, quando é amanhã ou hoje, e avisando se houver atraso.</p>
+        </div>
+        <div class="rounded-2xl bg-pink-50/50 border border-pink-100 p-3.5">
+          <p class="font-bold text-slate-800 mb-1">No seu ritmo</p>
+          <p>Registre doses e pesagens quando lembrar. Se não souber o valor exato, uma média aproximada já ajuda a acompanhar sua evolução.</p>
+        </div>
+        <p class="text-xs text-slate-400">
+          O mômô é um diário de acompanhamento pessoal e não substitui orientação ou prescrição médica.
+        </p>
+      </div>
+      <div class="flex justify-end pt-1">
+        <button type="button" onclick="closeModal('help-modal')" class="px-5 py-2.5 rounded-xl text-xs font-bold bg-pink-600 hover:bg-pink-500 text-white shadow-md shadow-pink-500/20">
+          Entendi
+        </button>
+      </div>
+      <div class="pt-3 border-t border-pink-100 text-center text-[11px] text-slate-400">
+        © 2026 mômô • Desenvolvido por Mariana Afonso • Todos os direitos reservados
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL: ADMIN / DADOS LOCAIS                                           -->
+  <!-- ===================================================================== -->
+  <div id="admin-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 backdrop-blur-xs p-4">
+    <div class="w-full max-w-md bg-white rounded-3xl p-6 shadow-2xl border border-pink-100 animate-pop-in space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold text-slate-900">Painel Admin • Dados</h3>
+        <button type="button" onclick="closeModal('admin-modal')" class="p-1.5 rounded-xl text-slate-400 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p id="admin-stats-text" class="text-xs sm:text-sm text-slate-600"></p>
+      <input id="import-json-input" type="file" accept="application/json,.json" onchange="importUserData(event)" class="hidden" />
+      <div class="flex flex-wrap gap-2 pt-1">
+        <button type="button" onclick="exportUserData()"
+          class="px-4 py-2.5 rounded-xl text-xs font-bold bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200">
+          Exportar JSON
+        </button>
+        <button type="button" onclick="triggerImportUserData()"
+          class="px-4 py-2.5 rounded-xl text-xs font-bold bg-pink-50 hover:bg-pink-100 text-pink-700 border border-pink-200">
+          Importar JSON
+        </button>
+        <button type="button" onclick="resetDemoData()"
+          class="px-4 py-2.5 rounded-xl text-xs font-bold bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200">
+          Restaurar exemplo
+        </button>
+      </div>
+      <div class="pt-3 border-t border-pink-100 text-center text-[11px] text-slate-400">
+        © 2026 mômô • Desenvolvido por Mariana Afonso • Todos os direitos reservados
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // =======================================================================
+    // ESTADO GLOBAL, PERSISTÊNCIA E AUTENTICAÇÃO
+    // =======================================================================
+    const STORAGE_KEY = 'momo_treatment_diary_v1';
+
+    function getTodayIso() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, '0');
+      const d = String(now.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function formatDateBr(isoDate) {
+      const dt = parseLocalDate(isoDate);
+      if (!dt) return isoDate || '--';
+      const d = String(dt.getDate()).padStart(2, '0');
+      const m = String(dt.getMonth() + 1).padStart(2, '0');
+      const y = dt.getFullYear();
+      return `${d}/${m}/${y}`;
+    }
+
+    function formatShortDatePt(isoDate) {
+      const dt = parseLocalDate(isoDate);
+      if (!dt) return '';
+      const months = ['jan.', 'fev.', 'mar.', 'abr.', 'mai.', 'jun.', 'jul.', 'ago.', 'set.', 'out.', 'nov.', 'dez.'];
+      return `${dt.getDate()} de ${months[dt.getMonth()]} de ${dt.getFullYear()}`;
+    }
+
+    function createDefaultUsers() {
+      return [];
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) {
+          return { users: [], currentUserId: null };
+        }
+        const parsed = JSON.parse(raw);
+        return {
+          users: Array.isArray(parsed.users) ? parsed.users : [],
+          currentUserId: parsed.currentUserId || null
+        };
+      } catch (err) {
+        console.error('Erro ao carregar dados locais:', err);
+        return { users: [], currentUserId: null };
+      }
+    }
+
+    function saveState(stateToSave) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stateToSave));
+      } catch (err) {
+        console.error('Erro ao salvar dados locais:', err);
+      }
+    }
+
+    let appState = loadState();
+
+    function getCurrentUser() {
+      if (!appState.currentUserId) return null;
+      return appState.users.find(u => u.id === appState.currentUserId) || null;
+    }
+
+    function updateCurrentUser(mutatorFn) {
+      const idx = appState.users.findIndex(u => u.id === appState.currentUserId);
+      if (idx === -1) return;
+      mutatorFn(appState.users[idx]);
+      saveState(appState);
+      renderApp();
+    }
+
+    function showToast(message) {
+      const toast = document.getElementById('momo-toast');
+      const textEl = document.getElementById('momo-toast-text');
+      if (!toast || !textEl) return;
+      textEl.textContent = message;
+      toast.classList.remove('hidden');
+      clearTimeout(window.__momoToastTimer);
+      window.__momoToastTimer = setTimeout(() => {
+        toast.classList.add('hidden');
+      }, 3200);
+    }
+
+    function setAuthFeedback(message, isError = true) {
+      const box = document.getElementById('auth-feedback');
+      if (!box) return;
+      if (!message) {
+        box.textContent = '';
+        box.className = 'hidden mb-4 rounded-2xl px-4 py-3 text-xs sm:text-sm font-medium border';
+        return;
+      }
+      box.textContent = message;
+      box.className = isError
+        ? 'mb-4 rounded-2xl px-4 py-3 text-xs sm:text-sm font-medium border bg-rose-50 text-rose-700 border-rose-200'
+        : 'mb-4 rounded-2xl px-4 py-3 text-xs sm:text-sm font-medium border bg-emerald-50 text-emerald-700 border-emerald-200';
+    }
+
+    function switchAuthTab(tab) {
+      setAuthFeedback('');
+      const loginForm = document.getElementById('login-form');
+      const registerForm = document.getElementById('register-form');
+      const tabLogin = document.getElementById('tab-login');
+      const tabRegister = document.getElementById('tab-register');
+
+      if (tab === 'register') {
+        loginForm.classList.add('hidden');
+        registerForm.classList.remove('hidden');
+        tabRegister.className = 'py-2.5 px-3 rounded-xl text-sm font-bold bg-pink-600 text-white shadow-sm transition';
+        tabLogin.className = 'py-2.5 px-3 rounded-xl text-sm font-bold text-slate-600 hover:text-pink-700 transition';
+      } else {
+        registerForm.classList.add('hidden');
+        loginForm.classList.remove('hidden');
+        tabLogin.className = 'py-2.5 px-3 rounded-xl text-sm font-bold bg-pink-600 text-white shadow-sm transition';
+        tabRegister.className = 'py-2.5 px-3 rounded-xl text-sm font-bold text-slate-600 hover:text-pink-700 transition';
+      }
+    }
+
+    function selectRegJourney(mode) {
+      const hiddenInput = document.getElementById('reg-journey');
+      const btnToday = document.getElementById('btn-journey-today');
+      const btnStarted = document.getElementById('btn-journey-started');
+      const todayFields = document.getElementById('reg-starting-today-fields');
+      const startedFields = document.getElementById('reg-already-started-fields');
+
+      const todayCurrent = document.getElementById('reg-current-weight-today');
+      const todayGoal = document.getElementById('reg-goal-weight-today');
+      const startedDate = document.getElementById('reg-start-date');
+      const startedCurrent = document.getElementById('reg-current-weight-started');
+      const startedInitial = document.getElementById('reg-initial-weight-started');
+
+      if (!hiddenInput) return;
+      hiddenInput.value = mode;
+
+      if (mode === 'already_started') {
+        btnStarted.className = 'py-2.5 px-4 rounded-full text-sm font-bold bg-pink-600 text-white shadow-md shadow-pink-500/20 transition';
+        btnToday.className = 'py-2.5 px-4 rounded-full text-sm font-bold bg-pink-50 text-slate-700 border border-pink-100 hover:bg-pink-100/70 transition';
+        todayFields.classList.add('hidden');
+        startedFields.classList.remove('hidden');
+
+        if (todayCurrent) todayCurrent.required = false;
+        if (todayGoal) todayGoal.required = false;
+        if (startedDate) {
+          startedDate.required = true;
+          if (!startedDate.value) startedDate.value = getTodayIso();
+        }
+        if (startedCurrent) startedCurrent.required = true;
+        if (startedInitial) startedInitial.required = true;
+      } else {
+        btnToday.className = 'py-2.5 px-4 rounded-full text-sm font-bold bg-pink-600 text-white shadow-md shadow-pink-500/20 transition';
+        btnStarted.className = 'py-2.5 px-4 rounded-full text-sm font-bold bg-pink-50 text-slate-700 border border-pink-100 hover:bg-pink-100/70 transition';
+        startedFields.classList.add('hidden');
+        todayFields.classList.remove('hidden');
+
+        if (todayCurrent) todayCurrent.required = true;
+        if (todayGoal) todayGoal.required = true;
+        if (startedDate) startedDate.required = false;
+        if (startedCurrent) startedCurrent.required = false;
+        if (startedInitial) startedInitial.required = false;
+      }
+    }
+
+    function normalizeHandle(raw) {
+      return (raw || '').trim().toLowerCase().replace(/^@+/, '');
+    }
+
+    function handleLogin(event) {
+      event.preventDefault();
+      setAuthFeedback('');
+      const identifier = normalizeHandle(document.getElementById('login-identifier').value);
+      const password = document.getElementById('login-password').value;
+
+      const user = appState.users.find(u => normalizeHandle(u.handle) === identifier);
+      if (!user || user.password !== password) {
+        setAuthFeedback('E-mail/usuário ou senha incorretos.');
+        return;
+      }
+
+      appState.currentUserId = user.id;
+      saveState(appState);
+      syncScreens();
+      showToast(`Bem-vindo(a) de volta, ${user.name}!`);
+    }
+
+    function handleRegister(event) {
+      event.preventDefault();
+      setAuthFeedback('');
+
+      const name = document.getElementById('reg-name').value.trim();
+      const handleRaw = document.getElementById('reg-handle').value.trim();
+      const normalized = normalizeHandle(handleRaw);
+      const password = document.getElementById('reg-password').value;
+      const sex = document.getElementById('reg-sex').value;
+      const heightVal = parseFloat(document.getElementById('reg-height').value);
+      const journey = document.getElementById('reg-journey').value || 'starting_today';
+
+      if (!name || !normalized || password.length < 4) {
+        setAuthFeedback('Preencha nome, e-mail ou usuário e senha (mínimo 4 caracteres).');
+        return;
+      }
+
+      const exists = appState.users.some(u => normalizeHandle(u.handle) === normalized);
+      if (exists) {
+        setAuthFeedback('Esse e-mail ou usuário já está cadastrado.');
+        return;
+      }
+
+      const today = getTodayIso();
+      let initialWeight = 0;
+      let currentWeight = 0;
+      let goalWeight = null;
+      let startDate = today;
+      const weights = [];
+
+      if (journey === 'already_started') {
+        startDate = document.getElementById('reg-start-date').value || today;
+        currentWeight = parseFloat(document.getElementById('reg-current-weight-started').value);
+        initialWeight = parseFloat(document.getElementById('reg-initial-weight-started').value);
+        const goalRaw = parseFloat(document.getElementById('reg-goal-weight-started').value);
+        goalWeight = isNaN(goalRaw) ? null : goalRaw;
+
+        if (isNaN(currentWeight) || isNaN(initialWeight)) {
+          setAuthFeedback('Informe o peso atual e o peso inicial.');
+          return;
+        }
+
+        weights.push({ id: 'w-init-' + Date.now(), date: startDate, weight: initialWeight, origin: 'Inicial' });
+        if (startDate !== today || Math.abs(currentWeight - initialWeight) > 0.01) {
+          weights.push({ id: 'w-curr-' + (Date.now() + 1), date: today, weight: currentWeight, origin: 'Pesagem' });
+        }
+      } else {
+        currentWeight = parseFloat(document.getElementById('reg-current-weight-today').value);
+        initialWeight = currentWeight;
+        const goalRaw = parseFloat(document.getElementById('reg-goal-weight-today').value);
+        goalWeight = isNaN(goalRaw) ? null : goalRaw;
+
+        if (isNaN(currentWeight) || goalWeight === null || isNaN(goalWeight)) {
+          setAuthFeedback('Informe seu peso atual e sua meta de peso.');
+          return;
+        }
+
+        weights.push({ id: 'w-init-' + Date.now(), date: today, weight: initialWeight, origin: 'Inicial' });
+      }
+
+      const newUser = {
+        id: 'user-' + Date.now(),
+        name,
+        handle: handleRaw,
+        password,
+        sex,
+        heightCm: isNaN(heightVal) ? null : heightVal,
+        initialWeight,
+        currentWeight,
+        goalWeight,
+        reminder: {
+          enabled: false,
+          weekday: new Date().getDay(),
+          time: '09:00',
+          lastNotifiedKey: ''
+        },
+        weights,
+        doses: []
+      };
+
+      appState.users.push(newUser);
+      appState.currentUserId = newUser.id;
+      saveState(appState);
+      syncScreens();
+      showToast(`Conta criada! Bem-vindo(a), ${newUser.name}!`);
+    }
+
+    function logout() {
+      appState.currentUserId = null;
+      saveState(appState);
+      syncScreens();
+      showToast('Você saiu da sua conta.');
+    }
+
+    function syncScreens() {
+      const authScreen = document.getElementById('auth-screen');
+      const appScreen = document.getElementById('app-screen');
+      const user = getCurrentUser();
+
+      if (user) {
+        authScreen.classList.add('hidden');
+        appScreen.classList.remove('hidden');
+        renderApp();
+      } else {
+        appScreen.classList.add('hidden');
+        authScreen.classList.remove('hidden');
+        refreshIcons();
+      }
+    }
+
+    // =======================================================================
+    // LÓGICA DO LEMBRETE DA DOSE (BASEADA NA ÚLTIMA DOSE SEMANAL)
+    // =======================================================================
+    function parseLocalDate(isoDate) {
+      if (!isoDate) return null;
+      const parts = isoDate.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return null;
+      return new Date(parts[0], parts[1] - 1, parts[2]);
+    }
+
+    function getDoseReminderStatus(user) {
+      const reminder = user.reminder || { enabled: false, weekday: 1, time: '09:00' };
+      if (!reminder.enabled) {
+        return {
+          text: 'Lembrete da dose: Desativado',
+          isAlert: false,
+          isDueToday: false
+        };
+      }
+
+      const now = new Date();
+      const todayMidnight = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const msPerDay = 1000 * 60 * 60 * 24;
+
+      const doses = Array.isArray(user.doses) ? [...user.doses] : [];
+      doses.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      const latestDose = doses[0] || null;
+      const lastDoseDate = latestDose ? parseLocalDate(latestDose.date) : null;
+
+      // Se houver última dose registrada, calcula o ciclo semanal de 7 dias a partir dela
+      if (lastDoseDate) {
+        const nextDoseDate = new Date(lastDoseDate);
+        nextDoseDate.setDate(lastDoseDate.getDate() + 7);
+        const diffDaysFromNext = Math.round((nextDoseDate - todayMidnight) / msPerDay);
+
+        if (diffDaysFromNext > 1) {
+          return {
+            text: `Faltam ${diffDaysFromNext} dias para sua próxima dose`,
+            isAlert: false,
+            isDueToday: false
+          };
+        }
+
+        if (diffDaysFromNext === 1) {
+          return {
+            text: `Sua dose é amanhã às ${reminder.time}`,
+            isAlert: false,
+            isDueToday: false
+          };
+        }
+
+        if (diffDaysFromNext === 0) {
+          return {
+            text: `Sua dose é hoje às ${reminder.time}`,
+            isAlert: false,
+            isDueToday: true
+          };
+        }
+
+        const overdueDays = Math.abs(diffDaysFromNext);
+        if (overdueDays === 1) {
+          return {
+            text: 'Sua dose está atrasada um dia',
+            isAlert: true,
+            isDueToday: false
+          };
+        }
+
+        return {
+          text: `Sua dose está atrasada ${overdueDays} dias`,
+          isAlert: true,
+          isDueToday: false
+        };
+      }
+
+      // Caso ainda não haja nenhuma dose registrada, usa o dia da semana configurado no lembrete
+      const targetWeekday = Number(reminder.weekday ?? 1);
+      const currentWeekday = now.getDay();
+      const daysUntilTarget = (targetWeekday - currentWeekday + 7) % 7;
+
+      if (daysUntilTarget === 0) {
+        return {
+          text: `Sua dose é hoje às ${reminder.time}`,
+          isAlert: false,
+          isDueToday: true
+        };
+      }
+
+      if (daysUntilTarget === 1) {
+        return {
+          text: `Sua dose é amanhã às ${reminder.time}`,
+          isAlert: false,
+          isDueToday: false
+        };
+      }
+
+      return {
+        text: `Faltam ${daysUntilTarget} dias para sua próxima dose`,
+        isAlert: false,
+        isDueToday: false
+      };
+    }
+
+    function openReminderModal() {
+      const user = getCurrentUser();
+      if (!user) return;
+      const reminder = user.reminder || { enabled: false, weekday: 1, time: '09:00' };
+      document.getElementById('reminder-enabled').checked = Boolean(reminder.enabled);
+      document.getElementById('reminder-weekday').value = String(reminder.weekday ?? 1);
+      document.getElementById('reminder-time').value = reminder.time || '09:00';
+      openModal('reminder-modal');
+    }
+
+    function saveReminderSettings(event) {
+      event.preventDefault();
+      const enabled = document.getElementById('reminder-enabled').checked;
+      const weekday = Number(document.getElementById('reminder-weekday').value);
+      const time = document.getElementById('reminder-time').value || '09:00';
+
+      updateCurrentUser(user => {
+        user.reminder = {
+          enabled,
+          weekday,
+          time,
+          lastNotifiedKey: ''
+        };
+      });
+
+      closeModal('reminder-modal');
+      showToast(enabled ? 'Lembrete da dose atualizado!' : 'Lembrete da dose desativado.');
+    }
+
+    async function requestBrowserNotifications() {
+      if (!('Notification' in window)) {
+        showToast('Este navegador não suporta notificações nativas.');
+        return;
+      }
+      const permission = await Notification.requestPermission();
+      if (permission === 'granted') {
+        showToast('Notificações ativadas no navegador!');
+      } else {
+        showToast('Permissão de notificação não concedida.');
+      }
+    }
+
+    function checkScheduledNotification() {
+      const user = getCurrentUser();
+      if (!user || !user.reminder || !user.reminder.enabled) return;
+      if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+      const now = new Date();
+      const hh = String(now.getHours()).padStart(2, '0');
+      const mm = String(now.getMinutes()).padStart(2, '0');
+      const currentTimeStr = `${hh}:${mm}`;
+      const status = getDoseReminderStatus(user);
+
+      if ((status.isDueToday && currentTimeStr === user.reminder.time) || status.isAlert) {
+        const key = `${getTodayIso()}-${currentTimeStr}-${status.text}`;
+        if (user.reminder.lastNotifiedKey !== key) {
+          updateCurrentUser(u => {
+            u.reminder.lastNotifiedKey = key;
+          });
+          new Notification('mômô • Lembrete da dose', { body: status.text });
+        }
+      }
+    }
+
+    // =======================================================================
+    // CÁLCULOS DE PESO, IMC E META
+    // =======================================================================
+    function getSortedWeights(user) {
+      const list = Array.isArray(user.weights) ? [...user.weights] : [];
+      return list.sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    }
+
+    function getBmiInfo(weightKg, heightCm) {
+      if (!weightKg || !heightCm || heightCm <= 0) {
+        return { valueText: '--', label: 'Informe sua altura no perfil' };
+      }
+      const heightM = heightCm / 100;
+      const bmi = weightKg / (heightM * heightM);
+      let category = 'Peso normal';
+      if (bmi < 18.5) category = 'Abaixo do peso';
+      else if (bmi >= 25 && bmi < 30) category = 'Sobrepeso';
+      else if (bmi >= 30 && bmi < 35) category = 'Obesidade grau I';
+      else if (bmi >= 35 && bmi < 40) category = 'Obesidade grau II';
+      else if (bmi >= 40) category = 'Obesidade grau III';
+
+      return {
+        valueText: bmi.toFixed(1),
+        label: category
+      };
+    }
+
+    // =======================================================================
+    // RENDERIZAÇÃO DA INTERFACE
+    // =======================================================================
+    function renderApp() {
+      const user = getCurrentUser();
+      if (!user) return;
+
+      const sortedWeights = getSortedWeights(user);
+      const latestWeightObj = sortedWeights.length > 0 ? sortedWeights[sortedWeights.length - 1] : null;
+      const currentWeight = latestWeightObj ? Number(latestWeightObj.weight) : Number(user.currentWeight || 0);
+      const initialWeight = Number(user.initialWeight || (sortedWeights[0] ? sortedWeights[0].weight : currentWeight) || 0);
+      const goalWeight = user.goalWeight !== null && user.goalWeight !== undefined && !isNaN(Number(user.goalWeight))
+        ? Number(user.goalWeight)
+        : null;
+
+      // Cabeçalho e saudação
+      document.getElementById('header-user-name').textContent = user.name;
+      document.getElementById('greeting-title').textContent = `Olá, ${user.name}! 🌸`;
+
+      // Status do lembrete da dose
+      const reminderStatus = getDoseReminderStatus(user);
+      const reminderTextEl = document.getElementById('dose-reminder-status-text');
+      reminderTextEl.textContent = reminderStatus.text;
+      if (reminderStatus.isAlert) {
+        reminderTextEl.className = 'text-amber-200 font-extrabold';
+      } else {
+        reminderTextEl.className = 'text-white font-semibold';
+      }
+
+      // KPI 1: Peso Atual e Variação
+      document.getElementById('kpi-current-weight').textContent = currentWeight ? `${currentWeight.toFixed(1)} kg` : '-- kg';
+      const diffFromInitial = currentWeight - initialWeight;
+      const pctFromInitial = initialWeight > 0 ? ((diffFromInitial / initialWeight) * 100) : 0;
+      const variationEl = document.getElementById('kpi-weight-variation');
+      if (Math.abs(diffFromInitial) < 0.05) {
+        variationEl.textContent = '0.0 kg (0.0%) desde o início';
+        variationEl.className = 'text-xs font-medium text-pink-100/75 mt-1';
+      } else if (diffFromInitial < 0) {
+        variationEl.textContent = `${diffFromInitial.toFixed(1)} kg (${pctFromInitial.toFixed(1)}%)`;
+        variationEl.className = 'text-xs font-semibold text-emerald-300 mt-1';
+      } else {
+        variationEl.textContent = `+${diffFromInitial.toFixed(1)} kg (+${pctFromInitial.toFixed(1)}%)`;
+        variationEl.className = 'text-xs font-semibold text-rose-300 mt-1';
+      }
+
+      // KPI 2: IMC Atual
+      const bmi = getBmiInfo(currentWeight, Number(user.heightCm));
+      document.getElementById('kpi-bmi').textContent = bmi.valueText;
+      document.getElementById('kpi-bmi-label').textContent = user.sex ? `${bmi.label} • ${user.sex}` : bmi.label;
+
+      // KPI 3: Doses Aplicadas
+      const doses = Array.isArray(user.doses) ? [...user.doses] : [];
+      doses.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+      document.getElementById('kpi-doses-count').textContent = String(doses.length);
+      document.getElementById('kpi-last-dose').textContent = doses.length > 0
+        ? `Última em ${formatDateBr(doses[0].date)} (${doses[0].brand} ${doses[0].amount})`
+        : 'Nenhuma dose registrada';
+
+      // KPI 4: Meta de Peso
+      const remainingToGoal = goalWeight !== null ? Math.max(0, currentWeight - goalWeight) : null;
+      document.getElementById('kpi-goal-weight').textContent = goalWeight !== null ? `${goalWeight.toFixed(1)} kg` : '--';
+      document.getElementById('kpi-goal-remaining').textContent = goalWeight !== null
+        ? (remainingToGoal <= 0.05 ? 'Meta atingida! 🎉' : `Faltam ${remainingToGoal.toFixed(1)} kg`)
+        : 'Defina sua meta';
+
+      // Progresso até a meta + Peso perdido
+      const lostWeight = Math.max(0, initialWeight - currentWeight);
+      let progressPct = 0;
+      if (goalWeight !== null) {
+        const totalToLose = initialWeight - goalWeight;
+        if (totalToLose <= 0) {
+          progressPct = currentWeight <= goalWeight ? 100 : 0;
+        } else {
+          progressPct = Math.max(0, Math.min(100, ((initialWeight - currentWeight) / totalToLose) * 100));
+        }
+      }
+
+      const latestDateLabel = latestWeightObj ? ` · ${formatShortDatePt(latestWeightObj.date)}` : '';
+      document.getElementById('goal-progress-date').textContent = `Peso atual${latestDateLabel}`;
+      document.getElementById('goal-progress-current-weight').textContent = currentWeight ? currentWeight.toFixed(1) : '--';
+      const pctRounded = Math.round(progressPct);
+      document.getElementById('goal-progress-percent-badge').textContent = `${pctRounded}% do caminho até a meta`;
+      document.getElementById('goal-progress-bar').style.width = `${progressPct.toFixed(1)}%`;
+      document.getElementById('goal-progress-caption').textContent = goalWeight !== null
+        ? `${pctRounded}% do caminho até a meta`
+        : 'Defina uma meta de peso no seu perfil para acompanhar o progresso';
+
+      document.getElementById('summary-initial-weight').textContent = initialWeight ? `${initialWeight.toFixed(1)} kg` : '--';
+      document.getElementById('summary-goal-weight').textContent = goalWeight !== null ? `${goalWeight.toFixed(1)} kg` : '--';
+      document.getElementById('summary-remaining-weight').textContent = remainingToGoal !== null ? `${remainingToGoal.toFixed(1)} kg` : '--';
+      document.getElementById('summary-lost-weight').textContent = `${lostWeight.toFixed(1)} kg`;
+
+      // Gráfico e tabela
+      renderWeightChart(sortedWeights, goalWeight);
+      renderWeightTable(sortedWeights);
+      renderDosesHistory(doses);
+
+      refreshIcons();
+    }
+
+    function renderWeightChart(weights, goalWeight) {
+      const svg = document.getElementById('weight-chart');
+      if (!svg) return;
+
+      if (!weights || weights.length === 0) {
+        svg.innerHTML = `<text x="380" y="120" text-anchor="middle" fill="#94a3b8" font-size="14">Nenhuma pesagem registrada ainda.</text>`;
+        return;
+      }
+
+      const width = 760;
+      const height = 240;
+      const padLeft = 46;
+      const padRight = 24;
+      const padTop = 20;
+      const padBottom = 34;
+      const plotW = width - padLeft - padRight;
+      const plotH = height - padTop - padBottom;
+
+      const vals = weights.map(w => Number(w.weight));
+      if (goalWeight !== null && !isNaN(goalWeight)) vals.push(goalWeight);
+
+      let minY = Math.floor(Math.min(...vals) - 1);
+      let maxY = Math.ceil(Math.max(...vals) + 1);
+      if (maxY - minY < 2) {
+        maxY = minY + 2;
+      }
+
+      const yToPx = val => padTop + plotH - ((val - minY) / (maxY - minY)) * plotH;
+      const xToPx = idx => {
+        if (weights.length === 1) return padLeft + plotW / 2;
+        return padLeft + (idx / (weights.length - 1)) * plotW;
+      };
+
+      let html = '';
+
+      // Linhas horizontais de grade
+      const ticks = 5;
+      for (let i = 0; i <= ticks; i++) {
+        const yVal = minY + ((maxY - minY) / ticks) * i;
+        const yPx = yToPx(yVal);
+        html += `<line x1="${padLeft}" y1="${yPx.toFixed(1)}" x2="${width - padRight}" y2="${yPx.toFixed(1)}" stroke="#fce7f3" stroke-width="1" />`;
+        html += `<text x="${padLeft - 8}" y="${(yPx + 4).toFixed(1)}" text-anchor="end" fill="#64748b" font-size="11">${yVal.toFixed(0)}</text>`;
+      }
+
+      // Linha de meta (se existir)
+      if (goalWeight !== null && !isNaN(goalWeight)) {
+        const goalY = yToPx(goalWeight);
+        if (goalY >= padTop && goalY <= padTop + plotH) {
+          html += `<line x1="${padLeft}" y1="${goalY.toFixed(1)}" x2="${width - padRight}" y2="${goalY.toFixed(1)}" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="5 5" />`;
+        }
+      }
+
+      // Pontos e linha principal
+      const points = weights.map((w, i) => `${xToPx(i).toFixed(1)},${yToPx(Number(w.weight)).toFixed(1)}`);
+      if (points.length > 1) {
+        const areaPoints = `${points[0].split(',')[0]},${padTop + plotH} ${points.join(' ')} ${points[points.length - 1].split(',')[0]},${padTop + plotH}`;
+        html += `<polygon points="${areaPoints}" fill="#fbcfe8" fill-opacity="0.35" />`;
+        html += `<polyline fill="none" stroke="#db2777" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="${points.join(' ')}" />`;
+      }
+
+      weights.forEach((w, i) => {
+        const cx = xToPx(i);
+        const cy = yToPx(Number(w.weight));
+        html += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="5" fill="#db2777" stroke="#ffffff" stroke-width="2" />`;
+        if (weights.length <= 8 || i === 0 || i === weights.length - 1) {
+          html += `<text x="${cx.toFixed(1)}" y="${height - 10}" text-anchor="middle" fill="#64748b" font-size="11">${formatDateBr(w.date).slice(0, 5)}</text>`;
+        }
+      });
+
+      svg.innerHTML = html;
+    }
+
+    function renderWeightTable(weights) {
+      const tbody = document.getElementById('weight-table-body');
+      if (!tbody) return;
+
+      if (!weights || weights.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="5" class="py-4 text-center text-slate-400">Nenhuma pesagem registrada.</td></tr>`;
+        return;
+      }
+
+      const baseWeight = Number(weights[0].weight);
+      const rows = [...weights].reverse().map((entry, idx, arr) => {
+        const wVal = Number(entry.weight);
+        let diffText = 'Base';
+        let diffClass = 'text-slate-400';
+
+        if (idx < arr.length - 1) {
+          const delta = wVal - baseWeight;
+          const pct = baseWeight > 0 ? (delta / baseWeight) * 100 : 0;
+          if (Math.abs(delta) < 0.05) {
+            diffText = '0.0 kg (0.0%)';
+          } else if (delta < 0) {
+            diffText = `${delta.toFixed(1)} kg (${pct.toFixed(1)}%)`;
+            diffClass = 'text-emerald-600 font-semibold';
+          } else {
+            diffText = `+${delta.toFixed(1)} kg (+${pct.toFixed(1)}%)`;
+            diffClass = 'text-rose-600 font-semibold';
+          }
+        }
+
+        const noteHtml = entry.note ? `<span class="block text-xs text-slate-400 mt-0.5">${entry.note}</span>` : '';
+        const canDelete = entry.origin !== 'Inicial' && weights.length > 1;
+        const actionHtml = canDelete
+          ? `<button type="button" onclick="deleteWeight('${entry.id}')" title="Excluir pesagem" class="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition"><i data-lucide="trash-2" class="w-4 h-4"></i></button>`
+          : `<span class="text-xs text-slate-300">—</span>`;
+
+        return `
+          <tr>
+            <td class="py-3 pr-4 font-medium text-slate-700">${formatDateBr(entry.date)}</td>
+            <td class="py-3 px-4 text-slate-500">${entry.origin || 'Pesagem'}${noteHtml}</td>
+            <td class="py-3 px-4 font-bold text-slate-900">${wVal.toFixed(1)} kg</td>
+            <td class="py-3 px-4 ${diffClass}">${diffText}</td>
+            <td class="py-3 pl-2 text-right">${actionHtml}</td>
+          </tr>
+        `;
+      });
+
+      tbody.innerHTML = rows.join('');
+    }
+
+    function renderDosesHistory(doses) {
+      const container = document.getElementById('doses-history-list');
+      if (!container) return;
+
+      if (!doses || doses.length === 0) {
+        container.innerHTML = `
+          <div class="rounded-2xl bg-pink-50/50 border border-pink-100 p-5 text-center text-xs sm:text-sm text-slate-500">
+            Nenhuma dose registrada ainda. Clique em <strong>Registrar dose</strong> para adicionar a primeira.
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = doses.map(dose => `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl border border-pink-100 bg-pink-50/30 p-4">
+          <div class="space-y-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-sm font-extrabold text-slate-900">${dose.brand}</span>
+              <span class="rounded-full bg-pink-100 text-pink-700 px-2.5 py-0.5 text-xs font-bold">${dose.amount}</span>
+              <span class="text-xs font-medium text-slate-500">• ${formatDateBr(dose.date)}</span>
+              ${dose.site ? `<span class="text-xs text-slate-500">• ${dose.site}</span>` : ''}
+            </div>
+            ${dose.weight ? `<p class="text-xs text-slate-600">Peso no dia: <strong>${Number(dose.weight).toFixed(1)} kg</strong></p>` : ''}
+            ${dose.symptoms ? `<p class="text-xs text-slate-500">${dose.symptoms}</p>` : ''}
+          </div>
+          <button type="button" onclick="deleteDose('${dose.id}')" title="Excluir dose"
+            class="self-start sm:self-center p-2 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition">
+            <i data-lucide="trash-2" class="w-4 h-4"></i>
+          </button>
+        </div>
+      `).join('');
+    }
+
+    // =======================================================================
+    // AÇÕES DE DOSE, PESO, PERFIL E ADMIN
+    // =======================================================================
+    function openDoseModal() {
+      const user = getCurrentUser();
+      document.getElementById('dose-date').value = getTodayIso();
+      const latestDose = user && Array.isArray(user.doses) && user.doses.length > 0 ? user.doses[0] : null;
+      document.getElementById('dose-brand').value = latestDose ? (latestDose.brand || '') : '';
+      document.getElementById('dose-amount').value = latestDose ? (latestDose.amount || '') : '';
+      document.getElementById('dose-weight').value = '';
+      document.getElementById('dose-symptoms').value = '';
+      openModal('dose-modal');
+    }
+
+    function handleAddDose(event) {
+      event.preventDefault();
+      const date = document.getElementById('dose-date').value || getTodayIso();
+      const brand = document.getElementById('dose-brand').value.trim();
+      const amount = document.getElementById('dose-amount').value.trim();
+      const weightRaw = parseFloat(document.getElementById('dose-weight').value);
+      const site = document.getElementById('dose-site').value;
+      const symptoms = document.getElementById('dose-symptoms').value.trim();
+
+      updateCurrentUser(user => {
+        if (!Array.isArray(user.doses)) user.doses = [];
+        user.doses.push({
+          id: 'dose-' + Date.now(),
+          date,
+          brand,
+          amount,
+          weight: isNaN(weightRaw) ? null : weightRaw,
+          site,
+          symptoms
+        });
+
+        if (!isNaN(weightRaw)) {
+          user.currentWeight = weightRaw;
+          user.weights.push({
+            id: 'w-dose-' + Date.now(),
+            date,
+            weight: weightRaw,
+            origin: 'Dose'
+          });
+        }
+      });
+
+      closeModal('dose-modal');
+      showToast('Dose registrada com sucesso!');
+    }
+
+    function deleteDose(doseId) {
+      updateCurrentUser(user => {
+        user.doses = (user.doses || []).filter(d => d.id !== doseId);
+      });
+      showToast('Dose removida.');
+    }
+
+    function openWeightModal() {
+      document.getElementById('weight-date').value = getTodayIso();
+      document.getElementById('weight-value').value = '';
+      document.getElementById('weight-note').value = '';
+      openModal('weight-modal');
+    }
+
+    function handleAddWeight(event) {
+      event.preventDefault();
+      const date = document.getElementById('weight-date').value || getTodayIso();
+      const weightVal = parseFloat(document.getElementById('weight-value').value);
+      const note = document.getElementById('weight-note').value.trim();
+      if (isNaN(weightVal)) return;
+
+      updateCurrentUser(user => {
+        user.currentWeight = weightVal;
+        if (!Array.isArray(user.weights)) user.weights = [];
+        user.weights.push({
+          id: 'w-' + Date.now(),
+          date,
+          weight: weightVal,
+          origin: 'Pesagem',
+          note
+        });
+      });
+
+      closeModal('weight-modal');
+      showToast('Peso atualizado!');
+    }
+
+    function deleteWeight(weightId) {
+      updateCurrentUser(user => {
+        const currentList = Array.isArray(user.weights) ? user.weights : [];
+        if (currentList.length <= 1) return;
+        user.weights = currentList.filter(w => w.id !== weightId);
+        const sorted = getSortedWeights(user);
+        if (sorted.length > 0) {
+          user.currentWeight = Number(sorted[sorted.length - 1].weight);
+        }
+      });
+      showToast('Pesagem removida.');
+    }
+
+    function handleAddWeight(event) {
+      event.preventDefault();
+      const date = document.getElementById('weight-date').value || getTodayIso();
+      const weightVal = parseFloat(document.getElementById('weight-value').value);
+      if (isNaN(weightVal)) return;
+
+      updateCurrentUser(user => {
+        user.currentWeight = weightVal;
+        if (!Array.isArray(user.weights)) user.weights = [];
+        user.weights.push({
+          id: 'w-' + Date.now(),
+          date,
+          weight: weightVal,
+          origin: 'Pesagem'
+        });
+      });
+
+      closeModal('weight-modal');
+      showToast('Peso atualizado!');
+    }
+
+    function openProfileModal() {
+      const user = getCurrentUser();
+      if (!user) return;
+      document.getElementById('profile-name').value = user.name || '';
+      document.getElementById('profile-sex').value = user.sex || '';
+      document.getElementById('profile-height').value = user.heightCm || '';
+      document.getElementById('profile-initial-weight').value = user.initialWeight || '';
+      document.getElementById('profile-goal-weight').value = user.goalWeight ?? '';
+      openModal('profile-modal');
+    }
+
+    function handleSaveProfile(event) {
+      event.preventDefault();
+      const name = document.getElementById('profile-name').value.trim();
+      const sex = document.getElementById('profile-sex').value;
+      const heightVal = parseFloat(document.getElementById('profile-height').value);
+      const initialVal = parseFloat(document.getElementById('profile-initial-weight').value);
+      const goalVal = parseFloat(document.getElementById('profile-goal-weight').value);
+
+      updateCurrentUser(user => {
+        if (name) user.name = name;
+        user.sex = sex;
+        user.heightCm = isNaN(heightVal) ? null : heightVal;
+        if (!isNaN(initialVal)) {
+          user.initialWeight = initialVal;
+          const initEntry = (user.weights || []).find(w => w.origin === 'Inicial');
+          if (initEntry) initEntry.weight = initialVal;
+        }
+        user.goalWeight = isNaN(goalVal) ? null : goalVal;
+      });
+
+      closeModal('profile-modal');
+      showToast('Perfil atualizado!');
+    }
+
+    function openModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (id === 'admin-modal') {
+        const user = getCurrentUser();
+        const dosesCount = user && Array.isArray(user.doses) ? user.doses.length : 0;
+        const weightsCount = user && Array.isArray(user.weights) ? user.weights.length : 0;
+        document.getElementById('admin-stats-text').textContent =
+          `Usuário ativo: ${user ? user.name : 'Nenhum'} • ${dosesCount} dose(s) • ${weightsCount} pesagem(ns) salvas neste navegador.`;
+      }
+      el.classList.remove('hidden');
+      el.classList.add('flex');
+      refreshIcons();
+    }
+
+    function closeModal(id) {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('hidden');
+      el.classList.remove('flex');
+    }
+
+    function exportUserData() {
+      const user = getCurrentUser();
+      if (!user) return;
+      const blob = new Blob([JSON.stringify(user, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `momo-${(user.handle || 'diario').replace(/[^a-z0-9_-]/gi, '_')}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('Dados exportados em JSON!');
+    }
+
+    function triggerImportUserData() {
+      const input = document.getElementById('import-json-input');
+      if (!input) return;
+      input.value = '';
+      input.click();
+    }
+
+    function importUserData(event) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const imported = JSON.parse(String(reader.result || '{}'));
+          if (!imported || typeof imported !== 'object') {
+            showToast('Arquivo JSON inválido.');
+            return;
+          }
+
+          updateCurrentUser(user => {
+            if (typeof imported.name === 'string' && imported.name.trim()) user.name = imported.name.trim();
+            if (typeof imported.sex === 'string') user.sex = imported.sex;
+            if (imported.heightCm !== undefined) user.heightCm = imported.heightCm;
+            if (imported.initialWeight !== undefined) user.initialWeight = imported.initialWeight;
+            if (imported.currentWeight !== undefined) user.currentWeight = imported.currentWeight;
+            if (imported.goalWeight !== undefined) user.goalWeight = imported.goalWeight;
+            if (imported.reminder && typeof imported.reminder === 'object') {
+              user.reminder = {
+                enabled: Boolean(imported.reminder.enabled),
+                weekday: Number(imported.reminder.weekday ?? 1),
+                time: imported.reminder.time || '09:00',
+                lastNotifiedKey: ''
+              };
+            }
+            if (Array.isArray(imported.weights)) user.weights = imported.weights;
+            if (Array.isArray(imported.doses)) user.doses = imported.doses;
+          });
+
+          closeModal('admin-modal');
+          showToast('Backup JSON importado com sucesso!');
+        } catch (err) {
+          console.error('Erro ao importar JSON:', err);
+          showToast('Não foi possível ler o arquivo JSON.');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function refreshIcons() {
+      if (window.lucide && typeof window.lucide.createIcons === 'function') {
+        window.lucide.createIcons();
+      }
+    }
+
+    // Inicialização segura
+    window.addEventListener('DOMContentLoaded', () => {
+      selectRegJourney('starting_today');
+      syncScreens();
+      checkScheduledNotification();
+      setInterval(checkScheduledNotification, 60000);
+    });
+  </script>
+</body>
+</html>
