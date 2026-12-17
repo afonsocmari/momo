@@ -1,0 +1,78 @@
+<!-- ... existing code ... -->
+      <p class="text-xs text-slate-500 mb-3">
+        Escreva sua dúvida ou o que você está sentindo. A mensagem vai pronta direto para o WhatsApp ou e-mail de apoio!
+      </p>
+
+      <form id="help-form" class="space-y-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1 ml-1">Assunto</label>
+          <select id="help-topic" class="w-full px-3.5 py-2.5 rounded-2xl bg-pink-50/50 border border-pink-100 focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm">
+            <option value="Dúvida sobre a dose">Dúvida sobre a dose</option>
+            <option value="Efeito colateral">Estou sentindo algum efeito colateral</option>
+            <option value="Dúvida sobre o app">Dúvida sobre como usar o app</option>
+            <option value="Outro assunto">Outro assunto</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1 ml-1">Sua mensagem</label>
+          <textarea id="help-message" rows="4" required placeholder="Conte com calma como posso te ajudar..." class="w-full p-3.5 rounded-2xl bg-pink-50/50 border border-pink-100 focus:outline-none focus:ring-2 focus:ring-pink-400 text-sm resize-none"></textarea>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5">
+          <button type="button" onclick="sendHelpByEmail()" class="inline-flex items-center justify-center gap-2 py-3 rounded-2xl bg-pink-600 text-white font-bold text-sm shadow-lg shadow-pink-200 hover:bg-pink-700 transition">
+            <i data-lucide="mail" class="w-4 h-4"></i>
+            Enviar E-mail
+          </button>
+          <button type="submit" class="inline-flex items-center justify-center gap-2 py-3 rounded-2xl bg-emerald-500 text-white font-bold text-sm shadow-lg shadow-emerald-200 hover:bg-emerald-600 transition">
+            <i data-lucide="send" class="w-4 h-4"></i>
+            WhatsApp
+          </button>
+        </div>
+        <button type="button" onclick="copyHelpMessage()" class="w-full inline-flex items-center justify-center gap-2 py-2.5 rounded-2xl bg-pink-50 text-pink-600 border border-pink-200 font-semibold text-xs hover:bg-pink-100 transition">
+          <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+          Copiar mensagem
+        </button>
+      </form>
+<!-- ... existing code ... -->
+    // Número do WhatsApp e E-mail que vão receber os pedidos de "Preciso de ajuda"
+    // Formato: 55 + DDD + número
+    const HELP_WHATSAPP_NUMBER = '5522997628918';
+    const HELP_EMAIL = 'marianagomes.mg395@gmail.com';
+<!-- ... existing code ... -->
+    function copyHelpMessage() {
+      const text = buildHelpMessage();
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      try {
+        document.execCommand('copy');
+        showToast('Mensagem copiada!');
+      } catch (e) {
+        showToast('Não foi possível copiar.', 'error');
+      }
+      temp.remove();
+    }
+
+    function sendHelpByEmail() {
+      const p = profiles[currentUsername] || { name: 'Usuário' };
+      const topic = document.getElementById('help-topic').value;
+      const msg = document.getElementById('help-message').value.trim();
+      if (!msg) {
+        showToast('Escreva sua mensagem antes de enviar.', 'error');
+        return;
+      }
+      const subject = encodeURIComponent(`mômô - Ajuda (${p.name}): ${topic}`);
+      const body = encodeURIComponent(buildHelpMessage());
+      window.location.href = `mailto:${HELP_EMAIL}?subject=${subject}&body=${body}`;
+      closeModal('help-modal');
+      showToast('Abrindo seu e-mail para enviar a mensagem!');
+    }
+<!-- ... existing code ... -->
+      openHelpModal,
+      copyHelpMessage,
+      sendHelpByEmail,
+      requestNotificationPermission,
+      closeIncentiveBubble
+    });
+<!-- ... existing code ... -->
